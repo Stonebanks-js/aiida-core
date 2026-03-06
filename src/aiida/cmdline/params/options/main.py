@@ -112,6 +112,7 @@ __all__ = (
     'PROFILE_SET_DEFAULT',
     'PROJECT',
     'RAW',
+    'ROOT_ONLY',
     'RELABEL_GROUPS',
     'REPOSITORY_PATH',
     'SCHEDULER',
@@ -660,6 +661,14 @@ RAW = OverridableOption(
     is_flag=True,
     default=False,
     help='Display only raw query results, without any headers or footers.',
+)
+
+ROOT_ONLY = OverridableOption(
+    '--root',
+    'root_only',
+    is_flag=True,
+    default=False,
+    help='Only include root (parentless) processes.',
 )
 
 HOSTNAME = OverridableOption('-H', '--hostname', type=types.HostnameType(), help='Hostname.')

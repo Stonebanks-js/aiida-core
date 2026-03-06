@@ -137,6 +137,7 @@ class CalculationQueryBuilder:
         order_by: dict[str, t.Any] | None = None,
         past_days: int | None = None,
         limit: int | None = None,
+        root_only: bool = False,
     ) -> QuerySetType:
         """Return the query set of calculations for the given filters and query parameters.
 
@@ -147,12 +148,14 @@ class CalculationQueryBuilder:
         :param order_by: Order the query set by this criterion.
         :param past_days: Only include entries from the last past days.
         :param limit: Limit the query set to this number of entries.
+        :param root_only: If True, only include root (parentless) processes.
         :return: The query set, a list of dictionaries.
         """
         import datetime
 
         from aiida import orm
         from aiida.common import timezone
+        from aiida.common.links import LinkType
 
         # Define the list of projections for the QueryBuilder, which are all valid minus the compound projections
         projected_attributes = [
@@ -167,6 +170,20 @@ class CalculationQueryBuilder:
 
         if past_days is not None:
             filters['ctime'] = {'>': timezone.now() - datetime.timedelta(days=past_days)}
+
+        if root_only:
+            # Find all node PKs that have an incoming CALL_CALC or CALL_WORK link (i.e., they have a caller/parent)
+            child_query = orm.QueryBuilder()
+            child_query.append(orm.ProcessNode, tag='caller')
+            child_query.append(
+                orm.ProcessNode,
+                with_incoming='caller',
+                edge_filters={'type': {'in': [LinkType.CALL_CALC.value, LinkType.CALL_WORK.value]}},
+                project='id',
+            )
+            child_pks = child_query.all(flat=True)
+            if child_pks:
+                filters['id'] = {'!in': child_pks}
 
         builder = orm.QueryBuilder()
         builder.append(cls=orm.ProcessNode, filters=filters, project=unique_projections, tag='process')

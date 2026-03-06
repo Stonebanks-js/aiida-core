@@ -101,6 +101,7 @@ __all__ = (
     'PROFILE_SET_DEFAULT',
     'PROJECT',
     'RAW',
+    'ROOT_ONLY',
     'RELABEL_GROUPS',
     'REPOSITORY_PATH',
     'SCHEDULER',

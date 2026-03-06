@@ -459,6 +459,34 @@ class TestVerdiProcess:
             result = run_cli_command(cmd_process.process_list, ['-r', '-X', flag, 'exit_message'])
             assert Process.exit_codes.ERROR_UNSPECIFIED.message in result.output
 
+    @pytest.mark.usefixtures('aiida_profile_clean')
+    def test_list_root_flag(self, run_cli_command):
+        """Test that ``--root`` only returns root (parentless) processes."""
+        run_cli_command = functools.partial(run_cli_command, suppress_warnings=True)
+
+        # Create a root process (no caller)
+        root = WorkChainNode()
+        root.set_process_state(ProcessState.FINISHED)
+        root.set_exit_status(0)
+        root.store()
+
+        # Create a child process linked to root via CALL_WORK
+        child = WorkChainNode()
+        child.base.links.add_incoming(root, link_type=LinkType.CALL_WORK, link_label='child')
+        child.set_process_state(ProcessState.FINISHED)
+        child.set_exit_status(0)
+        child.store()
+
+        # With --root flag, only the root process should appear
+        result = run_cli_command(cmd_process.process_list, ['-r', '-a', '--root'])
+        assert len(result.output_lines) == 1
+        assert str(root.pk) in result.output_lines[0]
+        assert str(child.pk) not in result.output
+
+        # Without --root flag, both processes should appear
+        result = run_cli_command(cmd_process.process_list, ['-r', '-a'])
+        assert len(result.output_lines) == 2
+
     def test_process_show(self, run_cli_command):
         """Test verdi process show"""
         workchain_one = WorkChainNode()

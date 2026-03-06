@@ -86,6 +86,7 @@ def verdi_process():
 @options.FAILED()
 @options.PAST_DAYS()
 @options.LIMIT()
+@options.ROOT_ONLY()
 @options.RAW()
 @click.pass_context
 @decorators.with_dbenv()
@@ -100,6 +101,7 @@ def process_list(
     failed,
     past_days,
     limit,
+    root_only,
     project,
     raw,
     order_by,
@@ -127,7 +129,8 @@ def process_list(
     builder = CalculationQueryBuilder()
     filters = builder.get_filters(all_entries, process_state, process_label, paused, exit_status, failed)
     query_set = builder.get_query_set(
-        relationships=relationships, filters=filters, order_by={order_by: order_dir}, past_days=past_days, limit=limit
+        relationships=relationships, filters=filters, order_by={order_by: order_dir}, past_days=past_days, limit=limit,
+        root_only=root_only,
     )
     projected = builder.get_projected(query_set, projections=project)
     headers = projected.pop(0)
